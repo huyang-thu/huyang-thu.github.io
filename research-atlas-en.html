@@ -60,10 +60,17 @@ function focusPoint(p){
  info(current);note.classList.toggle("pin",!!current)
 }
 document.addEventListener('click',e=>{
- if(e.target.closest('a.paper-link'))return;
+ const link=e.target.closest('a.paper-link');
+ if(link){
+   if(e.isTrusted&&!e.defaultPrevented)recordResearchAction('paper_open',new URL(link.getAttribute('href'),location.href).pathname);
+   return;
+ }
  const el=e.target.closest('[data-pick],[data-chip],[data-group],[data-point],[data-row],[data-profile]');if(!el)return;
  const d=el.dataset,k=d.pick||d.chip||d.group;
- if(k)select(mode===k?'all':k);else focusPoint(d.point||d.row||d.profile)
+ if(k){
+   select(mode===k?'all':k);
+   if(e.isTrusted&&mode!=='all')recordResearchAction('atlas_plane',mode);
+ }else focusPoint(d.point||d.row||d.profile)
 });
 all('[data-point],[data-row],[data-chip],[data-group],[data-profile]').forEach(el=>{
  const d=el.dataset,p=d.point||d.row||d.profile;
@@ -81,4 +88,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')select('all')});info
   const fit=()=>{let h=Math.ceil(document.querySelector('main').getBoundingClientRect().height);if(h>0&&window.frameElement)window.frameElement.style.height=h+'px'};
   new ResizeObserver(fit).observe(document.querySelector('main'));fit();
  }
- </script></body></html>
+ </script><script>function recordResearchAction(type,target){
+  if(location.origin!=='https://huyang-thu.github.io')return;
+  try{
+    const body=JSON.stringify({id:crypto.randomUUID(),path:location.pathname,type,target});
+    fetch('https://hy-homepage-visitors.hy6356.workers.dev/event',{
+      method:'POST',body,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true
+    }).catch(()=>{});
+  }catch{/* Analytics are optional. */}
+}
+</script></body></html>
