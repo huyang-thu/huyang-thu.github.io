@@ -9,10 +9,24 @@ const search=document.getElementById('paper-search'),year=document.getElementByI
   if(!endpoint)return;
   try{const u=new URL(endpoint);if(u.protocol!=='https:'||!u.hostname.endsWith('.workers.dev')||u.pathname!=='/collect'||u.search||u.hash)return;}catch{return;}
   window.__hyVisitorLoggerInstalled=true;
+  // Referrer stays in the browser. Send only a bounded attribution category.
+  function source(){
+    if(!document.referrer)return 'direct_or_hidden';
+    try{
+      const u=new URL(document.referrer),h=u.hostname.toLowerCase();
+      if(u.origin===location.origin)return 'internal';
+      if(/^scholar\.google\.(com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(h))return 'google_scholar';
+      if(/^(?:www\.)?google\.(com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(h))return 'google';
+      for(const [domain,tag] of [['bing.com','bing'],['baidu.com','baidu'],['github.com','github'],['chatgpt.com','chatgpt'],['chat.openai.com','chatgpt'],['dblp.org','academic'],['semanticscholar.org','academic'],['acm.org','academic'],['ieee.org','academic'],['arxiv.org','academic'],['tsinghua.edu.cn','academic']]){
+        if(h===domain||h.endsWith('.'+domain))return tag;
+      }
+      return 'other_external';
+    }catch{return 'unknown'}
+  }
   function record(){
     try{
       const id=crypto.randomUUID();
-      fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id,path:location.pathname}),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{});
+      fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id,path:location.pathname,source:source()}),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true}).catch(()=>{});
     }catch{/* A blocked or unavailable collector must not affect the page. */}
   }
   record();
